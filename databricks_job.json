@@ -1,0 +1,62 @@
+{
+  "name": "UDE Agent Pipeline",
+  "description": "Spotfire Excel ingestion → Elena approval → UDE notification broadcast",
+  "schedule": {
+    "quartz_cron_expression": "0 0 7 * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "PAUSED"
+  },
+  "tasks": [
+    {
+      "task_key": "ingest_excel_data_to_table",
+      "description": "Read Excel from Databricks Volume, derive email_address, write to Unity Catalog",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Repos/TODO_repo_path/task1/ingest_excel_data_to_table",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "libraries": [
+        {
+          "maven": {
+            "coordinates": "com.crealytics:spark-excel_2.12:3.3.1"
+          }
+        }
+      ],
+      "existing_cluster_id": "TODO_cluster_id"
+    },
+    {
+      "task_key": "approval_gate",
+      "description": "Send preview to Elena, wait for approval before proceeding",
+      "depends_on": [
+        { "task_key": "ingest_excel_data_to_table" }
+      ],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Repos/TODO_repo_path/task2/approval_gate",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "existing_cluster_id": "TODO_cluster_id"
+    },
+    {
+      "task_key": "send_ude_notifications",
+      "description": "Send UDE emails to all recipients — only runs after Elena approves",
+      "depends_on": [
+        { "task_key": "approval_gate" }
+      ],
+      "notebook_task": {
+        "notebook_path": "/Workspace/Repos/TODO_repo_path/task3/send_ude_notifications",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "existing_cluster_id": "TODO_cluster_id"
+    }
+  ],
+  "email_notifications": {
+    "on_failure": ["TODO_ops_email"],
+    "no_alert_for_skipped_runs": false
+  },
+  "max_concurrent_runs": 1
+}
